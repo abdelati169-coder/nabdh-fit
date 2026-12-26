@@ -1,20 +1,324 @@
-bool _mapReady = false;
-
-// داخل MapOptions:
-options: MapOptions(
-  initialCenter: _currentCenter,
-  initialZoom: 15,
-  onMapReady: () {
-    if (mounted) {
-      setState(() => _mapReady = true);
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>نبض فت | Nabdh Fit</title>
+  <link rel="manifest" id="pwa-manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Nabdh%20Fit%22%2C%22short_name%22%3A%22Nabdh%20Fit%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230b1220%22%2C%22theme_color%22%3A%22%2310b981%22%7D" />
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #131d31;
+      --card-2: #192640;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #38bdf8;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --border: rgba(148, 163, 184, 0.16);
     }
-  },
-),
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: linear-gradient(180deg, #070c16 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 18, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; color: #052e16;
+    }
+    h1 { margin: 0; font-size: 18px; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .pill {
+      font-size: 11px; padding: 5px 9px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .stat-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+    .stat-lbl { font-size: 12px; color: var(--muted); }
+    .btn {
+      border: none; border-radius: 12px; padding: 11px 14px;
+      font-weight: 700; font-size: 14px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--accent); color: #052e16; }
+    .btn-sky { background: var(--accent-2); color: #082f49; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select {
+      width: 100%; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 14px; margin-bottom: 8px;
+    }
+    .bar-wrap {
+      height: 10px; background: var(--card-2); border-radius: 999px;
+      overflow: hidden; margin-top: 8px;
+    }
+    .bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; transition: width .3s; }
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-radius: 12px; background: var(--card-2);
+      margin-top: 8px; font-size: 13px;
+    }
+    .prog-card {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; margin-top: 8px;
+    }
+    .prog-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(56,189,248,.16); color: #7dd3fc; }
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(11, 18, 32, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px env(safe-area-inset-bottom);
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      padding: 6px 2px; font-size: 11px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">N</div>
+      <div>
+        <h1>نبض فت</h1>
+        <div class="sub">تتبع الجري • السعرات • البرامج</div>
+      </div>
+    </div>
+    <span class="pill" id="gps-status">GPS جاهز</span>
+  </header>
 
-// عند وصول إحداثي جديد في _startRun():
-if (_mapReady) {
-  try {
-    final zoom = _mapController.camera.zoom;
-    _mapController.move(point, zoom);
-  } catch (_) {}
-}
+  <main>
+    <!-- الرئيسية -->
+    <section id="page-home" class="page active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="stat-lbl">مسافة اليوم</div>
+          <div class="stat-val mono" id="home-dist">0.00 km</div>
+        </div>
+        <div class="card">
+          <div class="stat-lbl">سعرات محروقة</div>
+          <div class="stat-val mono" id="home-burn">0 kcal</div>
+        </div>
+        <div class="card">
+          <div class="stat-lbl">سعرات متناولة</div>
+          <div class="stat-val mono" id="home-eat">0 kcal</div>
+        </div>
+        <div class="card">
+          <div class="stat-lbl">الهدف اليومي</div>
+          <div class="stat-val mono" id="home-goal">2200 kcal</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center;">
+          <strong>تقدم السعرات اليوم</strong>
+          <span class="mono" id="cal-pct">0%</span>
+        </div>
+        <div class="bar-wrap"><div class="bar" id="cal-bar"></div></div>
+        <p class="hint" id="cal-summary" style="margin-top:10px;">الصافي اليومي: 0 kcal</p>
+      </div>
+
+      <div class="card">
+        <strong>إعدادات سريعة</strong>
+        <div class="grid-2" style="margin-top:10px;">
+          <div>
+            <label class="hint">الوزن (kg)</label>
+            <input type="number" id="cfg-weight" value="75" min="35
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>نبض فت | Nabdh Fit</title>
+  <link rel="manifest" id="pwa-manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Nabdh%20Fit%22%2C%22short_name%22%3A%22Nabdh%20Fit%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230b1220%22%2C%22theme_color%22%3A%22%2310b981%22%7D" />
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #131d31;
+      --card-2: #192640;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #38bdf8;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --border: rgba(148, 163, 184, 0.16);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: linear-gradient(180deg, #070c16 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 18, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; color: #052e16;
+    }
+    h1 { margin: 0; font-size: 18px; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .pill {
+      font-size: 11px; padding: 5px 9px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .stat-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+    .stat-lbl { font-size: 12px; color: var(--muted); }
+    .btn {
+      border: none; border-radius: 12px; padding: 11px 14px;
+      font-weight: 700; font-size: 14px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--accent); color: #052e16; }
+    .btn-sky { background: var(--accent-2); color: #082f49; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select {
+      width: 100%; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 14px; margin-bottom: 8px;
+    }
+    .bar-wrap {
+      height: 10px; background: var(--card-2); border-radius: 999px;
+      overflow: hidden; margin-top: 8px;
+    }
+    .bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; transition: width .3s; }
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-radius: 12px; background: var(--card-2);
+      margin-top: 8px; font-size: 13px;
+    }
+    .prog-card {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; margin-top: 8px;
+    }
+    .prog-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(56,189,248,.16); color: #7dd3fc; }
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(11, 18, 32, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px env(safe-area-inset-bottom);
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      padding: 6px 2px; font-size: 11px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">N</div>
+      <div>
+        <h1>نبض فت</h1>
+        <div class="sub">تتبع الجري • السعرات • البرامج</div>
+      </div>
+    </div>
+    <span class="pill" id="gps-status">GPS جاهز</span>
+  </header>
+
+  <main>
+    <!-- الرئيسية -->
+    <section id="page-home" class="page active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="stat-lbl">مسافة اليوم</div>
+          <div class="stat-val mono" id="home-dist">0.00 km</div>
+        </div>
+        <div class="card">
+          <div class="stat-lbl">سعرات محروقة</div>
+          <div class="stat-val mono" id="home-burn">0 kcal</div>
+        </div>
+        <div class="card">
+          <div class="stat-lbl">سعرات متناولة</div>
+          <div class="stat-val mono" id="home-eat">0 kcal</div>
+        </div>
+        <div class="card">
+          <div class="stat-lbl">الهدف اليومي</div>
+          <div class="stat-val mono" id="home-goal">2200 kcal</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center;">
+          <strong>تقدم السعرات اليوم</strong>
+          <span class="mono" id="cal-pct">0%</span>
+        </div>
+        <div class="bar-wrap"><div class="bar" id="cal-bar"></div></div>
+        <p class="hint" id="cal-summary" style="margin-top:10px;">الصافي اليومي: 0 kcal</p>
+      </div>
+
+      <div class="card">
+        <strong>إعدادات سريعة</strong>
+        <div class="grid-2" style="margin-top:10px;">
+          <div>
+            <label class="hint">الوزن (kg)</label>
+            <input type="number" id="cfg-weight" value="75" min="35
